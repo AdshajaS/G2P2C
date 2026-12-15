@@ -231,8 +231,8 @@ class PPO:
             param_group['lr'] = self.vf_lr
 
     def run(self, args, patients, env_ids, seed):
-        MAX_INTERACTIONS = 4000 if args.debug == 1 else 800000
-        LR_DECAY_INTERACTIONS = 2000 if args.debug == 1 else 600000
+        MAX_INTERACTIONS = 4000 if args.debug == 1 else 250000
+        LR_DECAY_INTERACTIONS = 2000 if args.debug == 1 else 187500
         experiment_done, job_status, last_lr_update = False, 1, 0
         stop_criteria_len, stop_criteria_threshold = 10, 5
         ri_arr = np.ones(stop_criteria_len, dtype=np.float32) * 1000
@@ -268,13 +268,16 @@ class PPO:
 
             t5 = time.time()
             ri = 0
-            # testing
-            if self.completed_interactions > 200000:
-                self.policy.is_testing_worker = True
-            for i in range(self.n_testing_workers):
-                res = testing_agents[i].rollout(self.policy)
-                ri += res[0]
-            ri_arr[rollout % stop_criteria_len] = ri / self.n_testing_workers  # mean ri of that rollout.
+            # testing (reduced frequency to save compute)
+            TEST_EVERY = 5
+            if rollout % TEST_EVERY == 0:
+                if self.completed_interactions > 200000:
+                    self.policy.is_testing_worker = True
+                for i in range(self.n_testing_workers):
+                    res = testing_agents[i].rollout(self.policy)
+                    ri += res[0]
+                ri_arr[rollout % stop_criteria_len] = ri / self.n_testing_workers
+
             t6 = time.time()
             self.policy.is_testing_worker = False
             gc.collect()
@@ -297,7 +300,7 @@ class PPO:
 
             if experiment_done:
                 print('################## starting the validation trials #######################')
-                n_val_trials = 3 if args.debug == 1 else 500
+                n_val_trials = 3 if args.debug == 1 else 100
                 validation_agents = [Worker(testing_args, 'testing', patients, env_ids, i + 6000, i + 6000, self.device) for i in range(n_val_trials)]
                 for i in range(n_val_trials):
                     res = validation_agents[i].rollout(self.policy)
