@@ -98,7 +98,7 @@ def main():
     #args.carb_estimation_method = 'real'  # 'linear', 'quadratic', 'real', rand
     args.glucose_cf_target = 150  # normally 150 if glucose > this only correction bolus will happen
     args.target_glucose = 140
-    n_trials = 1500
+    n_trials = 100  # reduced from 1500 to match the validation budget used for the RL runs
     duration = 288
 
     temp_var = 'OFF' if args.glucose_cf_target == 1800 else 'ON'
@@ -114,7 +114,7 @@ def main():
 
     columns = [['PatientID', 'trial', 'survival', 'normo', 'hypo', 'sev_hypo', 'hyper', 'lgbi', 'hgbi', 'ri', 'sev_hyper']]
     combined_df = pd.DataFrame(columns=columns)
-    for id in range(0, 10):
+    for id in range(args.patient_id, args.patient_id + 1):  # single subject, selected with --patient_id
         res = run_simulation(args, id=id, rollout_steps=duration, n_trials=n_trials)
         df = pd.DataFrame(res, columns=columns)
         combined_df = pd.concat([combined_df, df], ignore_index=True)
