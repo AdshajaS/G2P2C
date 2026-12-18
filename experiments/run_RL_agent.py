@@ -86,7 +86,12 @@ def set_agent_parameters(args):
         from agents.g2p2c.g2p2c import G2P2C
         from agents.g2p2c.parameters import set_args
         args.aux_mode = 'dual'
-        args.use_planning = 'yes'
+        # Ablation support: the published configuration always enables the
+        # planning phase. Honour --use_planning when it is given explicitly on
+        # the command line so the planning phase can be ablated; otherwise keep
+        # the original default of 'yes'.
+        if '--use_planning' not in sys.argv:
+            args.use_planning = 'yes'
         args = set_args(args)
         args = setup_folders(args)
         weights = MAIN_PATH+'/results/ppo_lstm_12_testing/checkpoints/'
