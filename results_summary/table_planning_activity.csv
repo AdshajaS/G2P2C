@@ -1,0 +1,7 @@
+condition,run,updates,planning_updates,first_planning_update
+"G2P2C, planning ablated",g2p2c_noplan_adol0_s1,62,0,
+"G2P2C, planning ablated",g2p2c_noplan_adol0_s2,62,0,
+"G2P2C, planning ablated",g2p2c_noplan_adol0_s3,62,0,
+G2P2C (full),g2p2c_adol0_s1,62,7,55.0
+G2P2C (full),g2p2c_adol0_s2,62,15,47.0
+G2P2C (full),g2p2c_adol0_s3,62,7,55.0
