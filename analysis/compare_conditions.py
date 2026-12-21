@@ -86,6 +86,7 @@ def learning_curve(run, metric="normo"):
 
 def plot_learning_curves(labels):
     fig, ax = plt.subplots(figsize=(6.8, 4.4))
+    lo, hi = np.inf, -np.inf
     for label in labels:
         per_seed, _ = load_condition(label)
         curves = [learning_curve(r) for r in per_seed["run"]]
@@ -95,10 +96,13 @@ def plot_learning_curves(labels):
         mean, sd = arr.mean(axis=0), arr.std(axis=0)
         ax.plot(steps, mean, color=colour(label), lw=2.0, label=display_name(label))
         ax.fill_between(steps, mean - sd, mean + sd, color=colour(label), alpha=0.15)
+        lo = min(lo, (mean - sd).min())
+        hi = max(hi, (mean + sd).max())
     ax.set_xlabel("Environment steps (thousands)")
     ax.set_ylabel("Time in range 70-180 mg/dL (%)")
     ax.set_title("Training progress, adolescent#001 (mean $\\pm$ sd over 3 seeds)")
-    ax.set_ylim(0, 100)
+    # Zoom to the data: a fixed 0-100 axis leaves most of the panel empty.
+    ax.set_ylim(max(0, lo - 3), min(100, hi + 3))
     ax.grid(alpha=0.3)
     ax.legend(loc="lower right", fontsize=9)
     fig.tight_layout()
@@ -144,7 +148,8 @@ def plot_planning_activation(label="G2P2C"):
     """
     per_seed, _ = load_condition(label)
     fig, ax = plt.subplots(figsize=(6.8, 4.4))
-    shades = ["#2f855a", "#38a169", "#68d391"]
+    shades = ["#1a4f8a", "#c05621", "#2f855a"]
+    dashes = ["-", "--", "-."]
 
     for i, run in enumerate(per_seed["run"]):
         files = sorted(glob.glob(os.path.join(
@@ -153,13 +158,17 @@ def plot_planning_activation(label="G2P2C"):
         n = min(len(s) for s in series)
         rmse = np.array([s[:n] for s in series]).mean(axis=0)
         rollouts = np.arange(n) * TEST_EVERY
-        ax.plot(rollouts, rmse, color=shades[i % len(shades)], lw=1.6,
-                label="seed %d" % (i + 1))
+        ax.plot(rollouts, rmse, color=shades[i % len(shades)],
+                ls=dashes[i % len(dashes)], lw=1.8, label="seed %d" % (i + 1))
 
         plan = pd.read_csv(os.path.join(RESULTS_DIR, run, "planning_model_log.csv"))
         active = plan.index[(plan["plan_grad"] != 0) | (plan["plan_loss"] != 0)]
         if len(active):
-            ax.axvline(active.min(), color=shades[i % len(shades)], ls=":", lw=1.2)
+            ax.axvline(active.min(), color=shades[i % len(shades)], ls=":", lw=1.4,
+                       alpha=0.8)
+            ax.annotate("planning on\n(seed %d, rollout %d)" % (i + 1, active.min()),
+                        (active.min(), 150 - 35 * i), fontsize=8, rotation=0,
+                        ha="right", va="center", color=shades[i % len(shades)])
 
     ax.axhline(RMSE_THRESHOLD, color="#c53030", ls="--", lw=1.4,
                label="planning threshold (15 mg/dL)")
