@@ -93,7 +93,7 @@ def plot_learning_curves(labels):
         n = min(len(c) for c in curves)
         arr = np.array([c[:n] for c in curves])
         steps = np.arange(n) * TEST_EVERY * STEPS_PER_ROLLOUT / 1000.0
-        mean, sd = arr.mean(axis=0), arr.std(axis=0)
+        mean, sd = arr.mean(axis=0), arr.std(axis=0, ddof=1)
         ax.plot(steps, mean, color=colour(label), lw=2.0, label=display_name(label))
         ax.fill_between(steps, mean - sd, mean + sd, color=colour(label), alpha=0.15)
         lo = min(lo, (mean - sd).min())
@@ -111,7 +111,6 @@ def plot_learning_curves(labels):
     plt.close(fig)
     return path
 
-
 def plot_variance(labels):
     """Per-seed final time in range, which is where the variance claim lives."""
     fig, ax = plt.subplots(figsize=(6.0, 4.2))
@@ -123,11 +122,13 @@ def plot_variance(labels):
                    color=colour(label), s=55, zorder=3, label=display_name(label))
         ax.errorbar(i, values.mean(), yerr=values.std(ddof=1), color="black",
                     capsize=6, lw=1.4, zorder=2)
-        ax.annotate("sd = %.1f" % values.std(ddof=1), (i, values.min() - 2.2),
+        ax.annotate("sd = %.1f" % values.std(ddof=1),
+                    (i, min(values.min(), values.mean() - values.std(ddof=1)) - 1.5),
                     ha="center", fontsize=9)
     ax.set_xticks(range(len(labels)))
     ax.set_xticklabels([display_name(l) for l in labels], fontsize=9)
     ax.set_ylabel("Time in range 70-180 mg/dL (%)")
+    ax.set_ylim(73, 98)
     ax.set_title("Between-seed variability of the final policy")
     ax.grid(alpha=0.3, axis="y")
     fig.tight_layout()
@@ -135,7 +136,6 @@ def plot_variance(labels):
     fig.savefig(path, dpi=200)
     plt.close(fig)
     return path
-
 
 def plot_planning_activation(label="G2P2C"):
     """Glucose-prediction accuracy over training, and when planning switched on.
